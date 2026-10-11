@@ -982,6 +982,97 @@ textarea:focus {
   border-color: var(--text-dim);
 }
 
+/* ─── Traits ──────────────────────────────────────────────── */
+
+.section-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-heading {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+.meta-empty {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+.btn-small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: none;
+  border-radius: 4px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: opacity 0.1s;
+  flex-shrink: 0;
+}
+
+.btn-small:hover { opacity: 0.8; }
+
+.trait-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trait-row-fields {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.trait-category {
+  width: 110px;
+  flex-shrink: 0;
+}
+
+.trait-key-wrap {
+  flex: 1;
+  min-width: 110px;
+}
+
+.trait-key {
+  width: 100%;
+}
+
+.trait-value {
+  flex: 1;
+  min-width: 100px;
+}
+
+.trait-time {
+  width: 90px;
+  flex-shrink: 0;
+}
+
+.btn-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 3px;
+  transition: color 0.1s;
+  flex-shrink: 0;
+}
+
+.btn-remove:hover { color: var(--error); }
+
 /* ─── Tippy overrides ─────────────────────────────────────── */
 
 .tippy-box {

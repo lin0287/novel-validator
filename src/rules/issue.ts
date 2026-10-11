@@ -6,7 +6,8 @@ export type RuleName =
   | "double-presence"
   | "impossible-travel"
   | "dead-or-gone"
-  | "scene-time-order";
+  | "scene-time-order"
+  | "trait-conflict";
 
 export interface Issue {
   rule: RuleName;

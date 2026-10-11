@@ -1,5 +1,25 @@
 import { useCallback } from "react";
-import type { Project, Character, Location, Item, ItemKind } from "@engine/types.js";
+import type { Project, Character, Location, Item, ItemKind, Trait, TraitCategory } from "@engine/types.js";
+
+const TRAIT_CATEGORIES: TraitCategory[] = ["appearance", "body", "ability", "other"];
+
+const TRAIT_PRESETS: Array<{ category: TraitCategory; key: string; placeholder: string }> = [
+  { category: "appearance", key: "hair-colour",  placeholder: "e.g. black, auburn, grey" },
+  { category: "appearance", key: "eye-colour",   placeholder: "e.g. blue, brown, amber" },
+  { category: "appearance", key: "height",        placeholder: "e.g. tall, short, average" },
+  { category: "appearance", key: "build",         placeholder: "e.g. lean, stocky, wiry" },
+  { category: "body",       key: "right-arm",     placeholder: "e.g. functional, missing" },
+  { category: "body",       key: "left-arm",      placeholder: "e.g. functional, missing" },
+  { category: "body",       key: "right-leg",     placeholder: "e.g. functional, missing" },
+  { category: "body",       key: "left-leg",      placeholder: "e.g. functional, missing" },
+  { category: "body",       key: "voice",         placeholder: "e.g. functional, mute" },
+  { category: "ability",    key: "night-vision",  placeholder: "e.g. active, inactive" },
+  { category: "ability",    key: "magic",         placeholder: "e.g. bound, unbound" },
+];
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10);
+}
 
 export type ProfileKind = "character" | "item" | "location";
 
@@ -51,9 +71,38 @@ export default function ProfileEditor({ profileKind, entityId, project, onProjec
     [project, entityId, onProjectChange],
   );
 
+  const addTrait = useCallback(() => {
+    const char = project.characters.find((c) => c.id === entityId);
+    if (!char) return;
+    const newTrait: Trait = { id: `trait-${uid()}`, category: "appearance", key: "", value: "" };
+    updateCharacter({ traits: [...(char.traits ?? []), newTrait] });
+  }, [project, entityId, updateCharacter]);
+
+  const updateTrait = useCallback(
+    (traitId: string, updates: Partial<Trait>) => {
+      const char = project.characters.find((c) => c.id === entityId);
+      if (!char) return;
+      updateCharacter({
+        traits: (char.traits ?? []).map((t) => (t.id === traitId ? { ...t, ...updates } : t)),
+      });
+    },
+    [project, entityId, updateCharacter],
+  );
+
+  const removeTrait = useCallback(
+    (traitId: string) => {
+      const char = project.characters.find((c) => c.id === entityId);
+      if (!char) return;
+      updateCharacter({ traits: (char.traits ?? []).filter((t) => t.id !== traitId) });
+    },
+    [project, entityId, updateCharacter],
+  );
+
   if (profileKind === "character") {
     const char = project.characters.find((c) => c.id === entityId);
     if (!char) return <div className="no-scene"><p>Character not found.</p></div>;
+
+    const traits = char.traits ?? [];
 
     return (
       <div className="profile-editor">
@@ -109,6 +158,111 @@ export default function ProfileEditor({ profileKind, entityId, project, onProjec
               onChange={(e) => updateCharacter({ notes: e.target.value })}
             />
           </div>
+        </div>
+
+        {/* ── Traits ─────────────────────────────────────────────────── */}
+        <div className="meta-section">
+          <div className="section-heading-row">
+            <h3 className="section-heading">Traits</h3>
+            <button className="btn-small" onClick={addTrait}>+ Add trait</button>
+          </div>
+
+          {traits.length === 0 && (
+            <p className="meta-empty">No traits recorded. Add physical traits the rules engine can check.</p>
+          )}
+
+          {traits.map((trait) => {
+            const preset = TRAIT_PRESETS.find((p) => p.key === trait.key);
+            return (
+              <div key={trait.id} className="trait-row">
+                <div className="trait-row-fields">
+                  <select
+                    className="trait-category"
+                    value={trait.category}
+                    onChange={(e) => updateTrait(trait.id, { category: e.target.value as TraitCategory })}
+                  >
+                    {TRAIT_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+
+                  <div className="trait-key-wrap">
+                    <input
+                      list={`preset-keys-${trait.id}`}
+                      className="trait-key"
+                      value={trait.key}
+                      placeholder="key, e.g. left-arm"
+                      onChange={(e) => {
+                        const match = TRAIT_PRESETS.find((p) => p.key === e.target.value);
+                        updateTrait(trait.id, {
+                          key: e.target.value,
+                          ...(match ? { category: match.category } : {}),
+                        });
+                      }}
+                    />
+                    <datalist id={`preset-keys-${trait.id}`}>
+                      {TRAIT_PRESETS.map((p) => (
+                        <option key={p.key} value={p.key} />
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <input
+                    className="trait-value"
+                    value={trait.value}
+                    placeholder={preset?.placeholder ?? "value, e.g. missing"}
+                    onChange={(e) => updateTrait(trait.id, { value: e.target.value })}
+                  />
+
+                  <input
+                    className="trait-time"
+                    type="number"
+                    value={trait.validFrom ?? ""}
+                    placeholder="from (world time)"
+                    onChange={(e) => {
+                      const char2 = project.characters.find((c) => c.id === entityId);
+                      if (!char2) return;
+                      const updated = (char2.traits ?? []).map((t) => {
+                        if (t.id !== trait.id) return t;
+                        const next = { ...t };
+                        if (e.target.value === "") delete next.validFrom;
+                        else next.validFrom = Number(e.target.value);
+                        return next;
+                      });
+                      updateCharacter({ traits: updated });
+                    }}
+                  />
+
+                  <input
+                    className="trait-time"
+                    type="number"
+                    value={trait.validUntil ?? ""}
+                    placeholder="until (world time)"
+                    onChange={(e) => {
+                      const char2 = project.characters.find((c) => c.id === entityId);
+                      if (!char2) return;
+                      const updated = (char2.traits ?? []).map((t) => {
+                        if (t.id !== trait.id) return t;
+                        const next = { ...t };
+                        if (e.target.value === "") delete next.validUntil;
+                        else next.validUntil = Number(e.target.value);
+                        return next;
+                      });
+                      updateCharacter({ traits: updated });
+                    }}
+                  />
+                </div>
+
+                <button
+                  className="btn-remove"
+                  title="Remove trait"
+                  onClick={() => removeTrait(trait.id)}
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     );

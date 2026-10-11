@@ -76,3 +76,16 @@ Ironport → Ashvale on the fastest available route (via Ridgepath, horse) = **3
 - **Rule:** Item custody
 - **What the data says:** Daron's Blade receives a `destroyed` ItemEvent at world time 520080 (sc-04, mom-04-b). At world time 523200 (sc-10, mom-10-a) the same sword has a `used` ItemEvent.
 - **Why it's wrong:** A destroyed item cannot be used in a later scene. The item-custody rule will catch this once implemented.
+
+### Mistake 5 — Impossible action given missing arm (sc-07)
+
+- **Rule:** Trait conflict — impossible action
+- **What the data says:** Daron loses his left arm at world time 520080 (sc-04, mom-04-b; TraitChange `trait-daron-leftarm-missing` gains). His right arm was already missing before the story began (`trait-daron-rightarm`, no validFrom/validUntil). At world time 520560 (sc-07, mom-07-a) Daron performs the action `writes`.
+- **Verb requirement:** `writes` needs `right-arm:functional` OR `left-arm:functional`.
+- **Why it's wrong:** Both of Daron's arm traits are `missing` at world time 520560 — neither alternative is satisfied.
+
+### Mistake 6 — Hair colour changes with no trait-change event (Lyra)
+
+- **Rule:** Trait conflict — appearance contradiction
+- **What the data says:** Lyra has two `hair-colour` traits: `black` (validUntil: 521000) and `bronze` (validFrom: 521000). Their windows are adjacent, but no TraitChange event is recorded at world time 521000 in any scene moment.
+- **Why it's wrong:** A transition between two values of the same trait key requires a TraitChange event to record when and where it happened. Without one, the change is unexplained.

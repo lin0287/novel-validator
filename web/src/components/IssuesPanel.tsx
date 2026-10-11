@@ -6,6 +6,7 @@ const RULE_LABELS: Record<RuleName, string> = {
   "impossible-travel": "Impossible Travel",
   "dead-or-gone": "Dead or Gone",
   "scene-time-order": "Scene Time Order",
+  "trait-conflict": "Trait Conflict",
 };
 
 interface Props {

@@ -12,14 +12,52 @@
       "name": "Lyra Ashfen",
       "aliases": ["Lyra"],
       "description": "A scholar-turned-courier from Ashvale, sharp-eyed and rarely without ink on her fingers.",
-      "notes": "Lyra carries a coded ledger she refuses to discuss. She is left-handed."
+      "notes": "Lyra carries a coded ledger she refuses to discuss. She is left-handed.",
+      "traits": [
+        {
+          "id": "trait-lyra-hair-black",
+          "category": "appearance",
+          "key": "hair-colour",
+          "value": "black",
+          "validUntil": 521000
+        },
+        {
+          "id": "trait-lyra-hair-bronze",
+          "category": "appearance",
+          "key": "hair-colour",
+          "value": "bronze",
+          "validFrom": 521000
+        }
+      ]
     },
     {
       "id": "char-daron",
       "name": "Daron Velt",
       "aliases": ["Daron"],
       "description": "A veteran sell-sword hired to escort Lyra northward. Carries his father's blade.",
-      "notes": "Daron is wanted in Ironport under a false name. He speaks very little of his past."
+      "notes": "Daron is wanted in Ironport under a false name. He speaks very little of his past.",
+      "traits": [
+        {
+          "id": "trait-daron-rightarm",
+          "category": "body",
+          "key": "right-arm",
+          "value": "missing"
+        },
+        {
+          "id": "trait-daron-leftarm-functional",
+          "category": "body",
+          "key": "left-arm",
+          "value": "functional",
+          "validUntil": 520080
+        },
+        {
+          "id": "trait-daron-leftarm-missing",
+          "category": "body",
+          "key": "left-arm",
+          "value": "missing",
+          "validFrom": 520080
+        }
+      ]
     },
     {
       "id": "char-cress",
@@ -199,6 +237,13 @@
                   "itemId": "item-daronsword",
                   "note": "The blade shatters against a bandit's armour during the ambush"
                 }
+              ],
+              "traitChanges": [
+                {
+                  "traitId": "trait-daron-leftarm-missing",
+                  "characterId": "char-daron",
+                  "kind": "gains"
+                }
               ]
             }
           ]
@@ -259,7 +304,13 @@
               "sceneId": "sc-07",
               "worldTime": 520560,
               "locationId": "loc-ironport",
-              "characterIds": ["char-daron"]
+              "characterIds": ["char-daron"],
+              "actions": [
+                {
+                  "characterId": "char-daron",
+                  "verb": "writes"
+                }
+              ]
             }
           ]
         },

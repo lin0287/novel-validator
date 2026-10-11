@@ -7,12 +7,28 @@ export type MomentId = string;
 /** Minutes since the world epoch. */
 export type WorldTime = number;
 
+export type TraitCategory = "appearance" | "body" | "ability" | "other";
+
+export interface Trait {
+  id: string;
+  category: TraitCategory;
+  /** Trait identifier, e.g. "hair-colour", "left-arm", "night-vision". */
+  key: string;
+  /** Trait value, e.g. "black", "missing", "functional". */
+  value: string;
+  /** World time from which this trait is active (inclusive). Undefined = since the beginning. */
+  validFrom?: WorldTime;
+  /** World time at which this trait ends (exclusive). Undefined = forever. */
+  validUntil?: WorldTime;
+}
+
 export interface Character {
   id: CharacterId;
   name: string;
   aliases?: string[];
   description?: string;
   notes?: string;
+  traits?: Trait[];
 }
 
 export interface Location {
@@ -75,6 +91,21 @@ export interface Appearance {
   momentId: MomentId;
 }
 
+/** Records a character gaining or losing a trait at this moment's world time. */
+export interface TraitChange {
+  /** References Trait.id on the character's traits array. */
+  traitId: string;
+  characterId: CharacterId;
+  kind: "gains" | "loses";
+}
+
+/** An action performed by a character at this moment. The rules engine validates it against the character's traits. */
+export interface CharacterAction {
+  characterId: CharacterId;
+  /** A verb from the built-in or project-custom verb table, e.g. "writes", "draws", "runs". */
+  verb: string;
+}
+
 /** A single point in time within a scene. */
 export interface Moment {
   id: MomentId;
@@ -86,6 +117,10 @@ export interface Moment {
   events?: Event[];
   /** Item state changes that occur at this moment. */
   itemEvents?: ItemEvent[];
+  /** Trait changes (gains/loses) that occur at this moment. */
+  traitChanges?: TraitChange[];
+  /** Actions performed by characters at this moment, validated against their traits. */
+  actions?: CharacterAction[];
   /** Prose position (character offset) if anchored to scene text. */
   proseOffset?: number;
 }
@@ -128,4 +163,6 @@ export interface Project {
   routes: Route[];
   chapters: Chapter[];
   calendar: CalendarDef;
+  /** Per-project overrides / additions to the built-in verb requirements table. */
+  customVerbRequirements?: Record<string, { needsOneOf: Array<{ key: string; value: string }> }>;
 }

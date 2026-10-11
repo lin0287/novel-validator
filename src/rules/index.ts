@@ -2,3 +2,6 @@ export type { Issue, RuleName, Severity } from "./issue.js";
 export { checkDoublePresence } from "./double-presence.js";
 export { checkImpossibleTravel, shortestTravelTime } from "./impossible-travel.js";
 export { checkDeadOrGone } from "./dead-or-gone.js";
+export { checkTraitConflict } from "./trait-conflict.js";
+export { BUILT_IN_VERB_REQUIREMENTS } from "./verb-requirements.js";
+export type { VerbRequirement } from "./verb-requirements.js";
