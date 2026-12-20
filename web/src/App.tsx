@@ -9,13 +9,13 @@ import IssuesPanel from "./components/IssuesPanel";
 import ProfileEditor, { type ProfileKind } from "./components/ProfileEditor";
 import VerbTableEditor from "./components/VerbTableEditor";
 import RouteEditor from "./components/RouteEditor";
-import { removeRoutesFor } from "@engine/routes.js";
+import { expandRows, groupRoutes, removeRoutesFor } from "@engine/routes.js";
 
 export type AppSelection =
   | { kind: "scene"; sceneId: string }
   | { kind: "profile"; profileKind: ProfileKind; entityId: string }
   | { kind: "verbs" }
-  | { kind: "routes" }
+  | { kind: "routes"; routeIndex?: number }
   | null;
 
 function uid() {
@@ -171,6 +171,24 @@ export default function App() {
     }
   }, [project, selection]);
 
+  // Routes are stored directed; the sidebar and Routes page work on grouped rows
+  const handleAddRoute = useCallback(() => {
+    const [a, b] = project.locations;
+    if (!a || !b) return;
+    const rows = groupRoutes(project.routes);
+    const next = [...rows, { fromId: a.id, toId: b.id, twoWay: true, travelTime: {} }];
+    setProject({ ...project, routes: expandRows(next) });
+    setSelection({ kind: "routes", routeIndex: rows.length });
+  }, [project]);
+
+  const handleDeleteRoute = useCallback((index: number) => {
+    const rows = groupRoutes(project.routes).filter((_, i) => i !== index);
+    setProject({ ...project, routes: expandRows(rows) });
+    if (selection?.kind === "routes" && selection.routeIndex !== undefined) {
+      setSelection({ kind: "routes" });
+    }
+  }, [project, selection]);
+
   const selectedSceneId =
     selection?.kind === "scene" ? selection.sceneId : null;
 
@@ -191,12 +209,20 @@ export default function App() {
         onDeleteScene={handleDeleteScene}
         onRenameChapter={handleRenameChapter}
         onSelectVerbTable={() => setSelection({ kind: "verbs" })}
-        onSelectRoutes={() => setSelection({ kind: "routes" })}
+        onSelectRoutes={(routeIndex) =>
+          setSelection(routeIndex === undefined ? { kind: "routes" } : { kind: "routes", routeIndex })
+        }
+        onAddRoute={handleAddRoute}
+        onDeleteRoute={handleDeleteRoute}
       />
 
       <main className="app-editor">
         {selection?.kind === "routes" ? (
-          <RouteEditor project={project} onProjectChange={setProject} />
+          <RouteEditor
+            project={project}
+            onProjectChange={setProject}
+            focusIndex={selection.routeIndex}
+          />
         ) : selection?.kind === "verbs" ? (
           <VerbTableEditor project={project} onProjectChange={setProject} />
         ) : selection?.kind === "profile" ? (

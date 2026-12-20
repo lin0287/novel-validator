@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CalendarDef, Project, TravelMode } from "@engine/types.js";
 import { expandRows, groupRoutes, TRAVEL_MODES, type RouteRow } from "@engine/routes.js";
 import { formatDuration, formatDurationShort, parseDuration } from "@engine/world-time.js";
@@ -7,6 +7,8 @@ import { shortestTravelTime } from "@engine/rules/impossible-travel.js";
 interface Props {
   project: Project;
   onProjectChange: (p: Project) => void;
+  /** Row picked in the sidebar: highlighted and scrolled into view. */
+  focusIndex?: number | undefined;
 }
 
 const MODE_LABEL: Record<TravelMode, string> = { foot: "On foot", horse: "Horse", ship: "Ship" };
@@ -16,7 +18,12 @@ const MODE_LABEL: Record<TravelMode, string> = { foot: "On foot", horse: "Horse"
  * them: it finds the fastest path through all routes, taking the quickest
  * travel mode set on each route.
  */
-export default function RouteEditor({ project, onProjectChange }: Props) {
+export default function RouteEditor({ project, onProjectChange, focusIndex }: Props) {
+  const focusRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    focusRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [focusIndex]);
+
   const rows = groupRoutes(project.routes);
   const locations = project.locations;
   const nameOf = (id: string) => locations.find((l) => l.id === id)?.name ?? id;
@@ -72,7 +79,11 @@ export default function RouteEditor({ project, onProjectChange }: Props) {
               const sameEnds = row.fromId === row.toId;
               const noTimes = TRAVEL_MODES.every((m) => row.travelTime[m] === undefined);
               return (
-                <div key={i} className="route-block">
+                <div
+                  key={i}
+                  ref={i === focusIndex ? focusRef : undefined}
+                  className={`route-block${i === focusIndex ? " focused" : ""}`}
+                >
                   <div className="route-row">
                     <span className="route-ends">
                       <select

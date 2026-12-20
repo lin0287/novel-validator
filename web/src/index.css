@@ -1193,10 +1193,6 @@ textarea:focus {
   padding: 6px 8px;
 }
 
-.profile-item-label .profile-count {
-  margin-left: 6px;
-}
-
 input.route-time.invalid {
   border-color: var(--error);
 }
@@ -1241,4 +1237,41 @@ input.route-time.invalid {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.route-block.focused {
+  outline: 1px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.sidebar-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+
+.sidebar-section-toggle:hover {
+  color: var(--text-secondary);
+}
+
+.profile-add-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.profile-item-label.route-all {
+  font-style: italic;
+}
+
+.sidebar-nav.collapsed {
+  flex: 0 0 auto;
 }

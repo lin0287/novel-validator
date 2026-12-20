@@ -18,7 +18,9 @@ interface Props {
   onDeleteScene: (sceneId: string) => void;
   onRenameChapter: (chapterId: string, title: string) => void;
   onSelectVerbTable: () => void;
-  onSelectRoutes: () => void;
+  onSelectRoutes: (routeIndex?: number) => void;
+  onAddRoute: () => void;
+  onDeleteRoute: (routeIndex: number) => void;
 }
 
 const PROFILE_SECTIONS: { kind: ProfileKind; label: string }[] = [
@@ -41,6 +43,8 @@ export default function Sidebar({
   onRenameChapter,
   onSelectVerbTable,
   onSelectRoutes,
+  onAddRoute,
+  onDeleteRoute,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
@@ -69,6 +73,9 @@ export default function Sidebar({
   const selectedSceneId =
     selection?.kind === "scene" ? selection.sceneId : null;
 
+  const routeRows = groupRoutes(project.routes);
+  const locName = (id: string) => project.locations.find((l) => l.id === id)?.name || "Unnamed";
+
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -76,9 +83,16 @@ export default function Sidebar({
       </div>
 
       {/* Chapters & scenes */}
-      <nav className="sidebar-nav">
+      <nav className={`sidebar-nav${collapsed.has("manuscript") ? " collapsed" : ""}`}>
         <div className="sidebar-section-label">
-          Manuscript
+          <button
+            className="sidebar-section-toggle"
+            onClick={() => toggleCollapse("manuscript")}
+            title={collapsed.has("manuscript") ? "Expand" : "Collapse"}
+          >
+            <span className={`collapse-arrow${collapsed.has("manuscript") ? " collapsed" : ""}`}>▾</span>
+            Manuscript
+          </button>
           <button
             className="profile-add-btn"
             onClick={onAddChapter}
@@ -87,7 +101,7 @@ export default function Sidebar({
             +
           </button>
         </div>
-        {project.chapters.map((ch) => (
+        {!collapsed.has("manuscript") && project.chapters.map((ch) => (
           <div key={ch.id} className="chapter">
             <div className="chapter-label">
               <span className="chapter-num">Ch. {ch.order}</span>
@@ -200,11 +214,53 @@ export default function Sidebar({
             </div>
           );
         })}
-        <div className={`profile-item${selection?.kind === "routes" ? " active" : ""}`}>
-          <button className="profile-item-label" onClick={onSelectRoutes}>
-            Routes
-            <span className="profile-count">{groupRoutes(project.routes).length}</span>
-          </button>
+        <div className="profile-group">
+          <div className="profile-group-header">
+            <button
+              className="profile-group-toggle"
+              onClick={() => toggleCollapse("routes")}
+              title={collapsed.has("routes") ? "Expand" : "Collapse"}
+            >
+              <span className={`collapse-arrow${collapsed.has("routes") ? " collapsed" : ""}`}>▾</span>
+              Routes
+              <span className="profile-count">{routeRows.length}</span>
+            </button>
+            <button
+              className="profile-add-btn"
+              onClick={onAddRoute}
+              title={project.locations.length < 2 ? "Add two locations first" : "Add route"}
+              disabled={project.locations.length < 2}
+            >
+              +
+            </button>
+          </div>
+          {!collapsed.has("routes") && (
+            <div className="profile-list">
+              <div className={`profile-item${selection?.kind === "routes" && selection.routeIndex === undefined ? " active" : ""}`}>
+                <button className="profile-item-label route-all" onClick={() => onSelectRoutes()}>
+                  All routes
+                </button>
+              </div>
+              {routeRows.map((r, i) => {
+                const isActive = selection?.kind === "routes" && selection.routeIndex === i;
+                const label = `${locName(r.fromId)} ${r.twoWay ? "⇄" : "→"} ${locName(r.toId)}`;
+                return (
+                  <div key={i} className={`profile-item${isActive ? " active" : ""}`}>
+                    <button className="profile-item-label" onClick={() => onSelectRoutes(i)} title={label}>
+                      {label}
+                    </button>
+                    <button
+                      className="profile-item-delete"
+                      onClick={() => onDeleteRoute(i)}
+                      title={`Delete route ${label}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
