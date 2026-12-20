@@ -8,11 +8,14 @@ import SceneEditor from "./components/SceneEditor";
 import IssuesPanel from "./components/IssuesPanel";
 import ProfileEditor, { type ProfileKind } from "./components/ProfileEditor";
 import VerbTableEditor from "./components/VerbTableEditor";
+import RouteEditor from "./components/RouteEditor";
+import { removeRoutesFor } from "@engine/routes.js";
 
 export type AppSelection =
   | { kind: "scene"; sceneId: string }
   | { kind: "profile"; profileKind: ProfileKind; entityId: string }
   | { kind: "verbs" }
+  | { kind: "routes" }
   | null;
 
 function uid() {
@@ -150,7 +153,12 @@ export default function App() {
     } else if (kind === "item") {
       updated = { ...project, items: project.items.filter((i) => i.id !== id) };
     } else {
-      updated = { ...project, locations: project.locations.filter((l) => l.id !== id) };
+      updated = {
+        ...project,
+        locations: project.locations.filter((l) => l.id !== id),
+        // A route to a place that no longer exists can't be edited or checked
+        routes: removeRoutesFor(project.routes, id),
+      };
     }
     setProject(updated);
     // Deselect if the deleted entity was selected
@@ -183,10 +191,13 @@ export default function App() {
         onDeleteScene={handleDeleteScene}
         onRenameChapter={handleRenameChapter}
         onSelectVerbTable={() => setSelection({ kind: "verbs" })}
+        onSelectRoutes={() => setSelection({ kind: "routes" })}
       />
 
       <main className="app-editor">
-        {selection?.kind === "verbs" ? (
+        {selection?.kind === "routes" ? (
+          <RouteEditor project={project} onProjectChange={setProject} />
+        ) : selection?.kind === "verbs" ? (
           <VerbTableEditor project={project} onProjectChange={setProject} />
         ) : selection?.kind === "profile" ? (
           <ProfileEditor

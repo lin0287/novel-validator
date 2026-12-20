@@ -3,6 +3,7 @@ import type { Project } from "@engine/types.js";
 import type { Issue } from "@engine/rules/issue.js";
 import type { ProfileKind } from "./ProfileEditor";
 import type { AppSelection } from "../App";
+import { groupRoutes } from "@engine/routes.js";
 
 interface Props {
   project: Project;
@@ -17,6 +18,7 @@ interface Props {
   onDeleteScene: (sceneId: string) => void;
   onRenameChapter: (chapterId: string, title: string) => void;
   onSelectVerbTable: () => void;
+  onSelectRoutes: () => void;
 }
 
 const PROFILE_SECTIONS: { kind: ProfileKind; label: string }[] = [
@@ -38,6 +40,7 @@ export default function Sidebar({
   onDeleteScene,
   onRenameChapter,
   onSelectVerbTable,
+  onSelectRoutes,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
@@ -197,6 +200,12 @@ export default function Sidebar({
             </div>
           );
         })}
+        <div className={`profile-item${selection?.kind === "routes" ? " active" : ""}`}>
+          <button className="profile-item-label" onClick={onSelectRoutes}>
+            Routes
+            <span className="profile-count">{groupRoutes(project.routes).length}</span>
+          </button>
+        </div>
       </div>
 
       {/* Rule settings */}

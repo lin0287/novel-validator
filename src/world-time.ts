@@ -101,3 +101,42 @@ export function formatDuration(minutes: number, cal: CalendarDef): string {
   if (mins > 0 || parts.length === 0) parts.push(`${mins} min`);
   return parts.join(" ");
 }
+
+/**
+ * Short duration for editable fields, e.g. "2d 6h 30m", "6h", "45m", "0m".
+ * Uses the calendar's minutesPerDay for days.
+ */
+export function formatDurationShort(minutes: number, cal: CalendarDef): string {
+  const mpd = cal.minutesPerDay;
+  const days = Math.floor(minutes / mpd);
+  const remainder = minutes % mpd;
+  const hours = Math.floor(remainder / 60);
+  const mins = remainder % 60;
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (mins > 0 || parts.length === 0) parts.push(`${mins}m`);
+  return parts.join(" ");
+}
+
+/**
+ * Parse a duration typed by the writer into whole minutes.
+ * Accepts any mix of "<n>d", "<n>h" and "<n>m" (e.g. "2d 6h", "1.5h", "90m");
+ * a bare number means hours. Returns null for empty or unreadable input.
+ */
+export function parseDuration(input: string, cal: CalendarDef): number | null {
+  const text = input.trim().toLowerCase();
+  if (!text) return null;
+  if (/^\d+(\.\d+)?$/.test(text)) return Math.round(Number(text) * 60);
+
+  const unit: Record<string, number> = { d: cal.minutesPerDay, h: 60, m: 1 };
+  const token = /(\d+(?:\.\d+)?)\s*([dhm])/g;
+  let total = 0;
+  let consumed = "";
+  for (const match of text.matchAll(token)) {
+    total += Number(match[1]) * unit[match[2]!]!;
+    consumed += match[0];
+  }
+  if (consumed.replace(/\s/g, "") !== text.replace(/\s/g, "")) return null;
+  return Math.round(total);
+}
