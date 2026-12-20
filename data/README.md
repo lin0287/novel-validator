@@ -75,7 +75,7 @@ Ironport → Ashvale on the fastest available route (via Ridgepath, horse) = **3
 
 - **Rule:** Item custody
 - **What the data says:** Daron's Blade receives a `destroyed` ItemEvent at world time 520080 (sc-04, mom-04-b). At world time 523200 (sc-10, mom-10-a) the same sword has a `used` ItemEvent.
-- **Why it's wrong:** A destroyed item cannot be used in a later scene. The item-custody rule will catch this once implemented.
+- **Why it's wrong:** A destroyed item cannot be used in a later scene. The item-custody rule flags it as an error.
 
 ### Mistake 5 — Impossible action given missing arm (sc-07)
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Project } from "./types.js";
-import { checkDeadOrGone, checkDoublePresence, checkImpossibleTravel, checkTraitConflict } from "./rules/index.js";
+import { checkDeadOrGone, checkDoublePresence, checkImpossibleTravel, checkItemCustody, checkTraitConflict } from "./rules/index.js";
 import type { Issue } from "./rules/index.js";
 
 const filePath = process.argv[2] ?? "data/sample-story.json";
@@ -12,6 +12,7 @@ const issues: Issue[] = [
   ...checkImpossibleTravel(story),
   ...checkDeadOrGone(story),
   ...checkTraitConflict(story),
+  ...checkItemCustody(story),
 ];
 
 if (issues.length === 0) {

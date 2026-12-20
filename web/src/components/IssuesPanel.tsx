@@ -7,6 +7,7 @@ const RULE_LABELS: Record<RuleName, string> = {
   "dead-or-gone": "Dead or Gone",
   "scene-time-order": "Scene Time Order",
   "trait-conflict": "Trait Conflict",
+  "item-custody": "Item Custody",
 };
 
 interface Props {
@@ -19,6 +20,9 @@ interface Props {
 export default function IssuesPanel({ issues, project, selectedSceneId, onSelectScene }: Props) {
   const charName = (id: string) =>
     project.characters.find((c) => c.id === id)?.name ?? id;
+
+  const itemName = (id: string) =>
+    project.items.find((it) => it.id === id)?.name ?? id;
 
   const hasErrors = issues.some((i) => i.severity === "error");
 
@@ -54,6 +58,9 @@ export default function IssuesPanel({ issues, project, selectedSceneId, onSelect
                 <p className="issue-message">{issue.message}</p>
                 {issue.characterId !== undefined && (
                   <span className="issue-char">{charName(issue.characterId)}</span>
+                )}
+                {issue.itemId !== undefined && (
+                  <span className="issue-char">{itemName(issue.itemId)}</span>
                 )}
               </button>
             );

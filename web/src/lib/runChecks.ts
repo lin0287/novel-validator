@@ -4,6 +4,7 @@ import { checkDoublePresence } from "@engine/rules/double-presence.js";
 import { checkImpossibleTravel } from "@engine/rules/impossible-travel.js";
 import { checkDeadOrGone } from "@engine/rules/dead-or-gone.js";
 import { checkTraitConflict } from "@engine/rules/trait-conflict.js";
+import { checkItemCustody } from "@engine/rules/item-custody.js";
 
 export function runAllChecks(project: Project): Issue[] {
   return [
@@ -11,5 +12,6 @@ export function runAllChecks(project: Project): Issue[] {
     ...checkImpossibleTravel(project),
     ...checkDeadOrGone(project),
     ...checkTraitConflict(project),
+    ...checkItemCustody(project),
   ];
 }

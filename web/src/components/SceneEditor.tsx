@@ -319,6 +319,26 @@ export default function SceneEditor({ scene, project, sceneText, onSceneChange, 
                       <option key={it.id} value={it.id}>{it.name}</option>
                     ))}
                   </select>
+                  <select
+                    value={ev.characterId ?? ""}
+                    title="Who performs this event"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const updated = (primaryMoment.itemEvents ?? []).map((x, i) => {
+                        if (i !== idx) return x;
+                        const next = { ...x };
+                        if (val) next.characterId = val;
+                        else delete next.characterId;
+                        return next;
+                      });
+                      updatePrimaryMoment({ itemEvents: updated });
+                    }}
+                  >
+                    <option value="">— by —</option>
+                    {project.characters.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
                   {ev.kind === "given" && (
                     <select
                       value={ev.targetCharacterId ?? ""}

@@ -56,6 +56,11 @@ export type ItemEventKind = "acquired" | "used" | "lost" | "destroyed" | "given"
 export interface ItemEvent {
   kind: ItemEventKind;
   itemId: ItemId;
+  /**
+   * Who performs the event: the user, finder, loser or giver. Optional; when set,
+   * the item-custody rule checks that this character actually holds the item.
+   */
+  characterId?: CharacterId;
   /** For 'given': the character receiving the item. */
   targetCharacterId?: CharacterId;
   note?: string;
