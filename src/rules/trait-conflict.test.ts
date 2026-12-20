@@ -97,6 +97,8 @@ describe("checkTraitConflict – impossible actions", () => {
     expect(issues[0]!.severity).toBe("error");
     expect(issues[0]!.message).toContain("Ada");
     expect(issues[0]!.message).toContain("writes");
+    expect(issues[0]!.message).toContain("Year 0, 1 Month, 01:40");
+    expect(issues[0]!.message).not.toContain("world time");
   });
 
   it("skips the check when no relevant trait key is tracked for the character", () => {
@@ -302,6 +304,7 @@ describe("checkTraitConflict – appearance contradictions", () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]!.severity).toBe("warning");
     expect(issues[0]!.message).toContain("trait-change event");
+    expect(issues[0]!.message).not.toContain("world time");
   });
 
   it("suppresses warning when a trait-change event exists at the boundary", () => {

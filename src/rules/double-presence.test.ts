@@ -8,6 +8,12 @@ const storyPath = join(import.meta.dirname, "../../data/sample-story.json");
 const story = JSON.parse(readFileSync(storyPath, "utf-8")) as Project;
 
 describe("checkDoublePresence", () => {
+  it("shows the clash time as a calendar date, not raw minutes", () => {
+    expect(checkDoublePresence(story)[0]?.message).toBe(
+      "Lyra Ashfen is in 2 locations at once (Ashvale and Omel) at Year 3, 2 Frost, 10:00",
+    );
+  });
+
   it("finds exactly one issue in the sample story", () => {
     const issues = checkDoublePresence(story);
     expect(issues).toHaveLength(1);
@@ -187,6 +193,7 @@ describe("checkDoublePresence", () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]?.characterId).toBe("char-lyra");
     expect(issues[0]?.message).toContain("3 locations");
+    expect(issues[0]?.message).not.toContain("world time");
   });
 
   it("flags each character independently when multiple have double presence", () => {

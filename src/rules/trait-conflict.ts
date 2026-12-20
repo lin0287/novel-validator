@@ -1,5 +1,6 @@
 import type { Character, CharacterId, Project, Trait, WorldTime } from "../types.js";
 import type { Issue } from "./issue.js";
+import { formatWorldTime } from "../world-time.js";
 import { resolveVerbTable, type VerbRequirement } from "./verb-requirements.js";
 
 /** Returns traits on a character that are active at the given world time. */
@@ -58,7 +59,7 @@ function checkImpossibleActions(
             issues.push({
               rule: "trait-conflict",
               severity: "error",
-              message: `${char.name} cannot "${action.verb}" — needs ${unmet} but none are active at world time ${moment.worldTime}`,
+              message: `${char.name} cannot "${action.verb}" — needs ${unmet} but none are active at ${formatWorldTime(moment.worldTime, project.calendar)}`,
               characterId: char.id,
               sceneIds: [scene.id],
               momentIds: [moment.id],
@@ -128,7 +129,7 @@ function checkAppearanceContradictions(project: Project): Issue[] {
           issues.push({
             rule: "trait-conflict",
             severity: "error",
-            message: `${char.name} has conflicting "${key}" traits: "${cur.value}" has no end date but "${nxt.value}" is also recorded from world time ${nxtStart}`,
+            message: `${char.name} has conflicting "${key}" traits: "${cur.value}" has no end date but "${nxt.value}" is also recorded from ${formatWorldTime(nxtStart, project.calendar)}`,
             characterId: char.id,
             sceneIds: [],
             momentIds: [],
@@ -140,7 +141,7 @@ function checkAppearanceContradictions(project: Project): Issue[] {
           issues.push({
             rule: "trait-conflict",
             severity: "error",
-            message: `${char.name} has overlapping "${key}" traits: "${cur.value}" (ends ${curEnd}) and "${nxt.value}" (starts ${nxtStart}) are simultaneously active`,
+            message: `${char.name} has overlapping "${key}" traits: "${cur.value}" (ends ${formatWorldTime(curEnd, project.calendar)}) and "${nxt.value}" (starts ${formatWorldTime(nxtStart, project.calendar)}) are simultaneously active`,
             characterId: char.id,
             sceneIds: [],
             momentIds: [],
@@ -151,7 +152,7 @@ function checkAppearanceContradictions(project: Project): Issue[] {
             issues.push({
               rule: "trait-conflict",
               severity: "warning",
-              message: `${char.name}'s "${key}" changes from "${cur.value}" to "${nxt.value}" at world time ${curEnd} but no trait-change event records this transition`,
+              message: `${char.name}'s "${key}" changes from "${cur.value}" to "${nxt.value}" at ${formatWorldTime(curEnd, project.calendar)} but no trait-change event records this transition`,
               characterId: char.id,
               sceneIds: [],
               momentIds: [],

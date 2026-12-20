@@ -73,6 +73,11 @@ export function formatWorldDate(date: WorldDate, cal: CalendarDef): string {
   return `Year ${date.year}, ${date.day} ${monthName}, ${hh}:${mm}`;
 }
 
+/** Format a raw world time (minutes) as a readable calendar date, e.g. "Year 3, 2 Frost, 08:00". */
+export function formatWorldTime(wt: WorldTime, cal: CalendarDef): string {
+  return formatWorldDate(fromWorldTime(wt, cal), cal);
+}
+
 /** Return the difference in minutes between two world times, always positive. */
 export function minutesBetween(a: WorldTime, b: WorldTime): number {
   return Math.abs(b - a);

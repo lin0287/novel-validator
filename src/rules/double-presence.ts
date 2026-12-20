@@ -2,6 +2,7 @@ import type { Project, WorldTime } from "../types.js";
 import { buildCharacterAppearances } from "./collect-appearances.js";
 import type { CharacterAppearance } from "./collect-appearances.js";
 import type { Issue } from "./issue.js";
+import { formatWorldTime } from "../world-time.js";
 
 /**
  * Flag any character who appears at two different locations at the same world
@@ -34,7 +35,7 @@ export function checkDoublePresence(project: Project): Issue[] {
       issues.push({
         rule: "double-presence",
         severity: "error",
-        message: `${charNameById.get(charId) ?? charId} is in ${uniqueLocs.size} locations at once (${locNames}) at world time ${wt}`,
+        message: `${charNameById.get(charId) ?? charId} is in ${uniqueLocs.size} locations at once (${locNames}) at ${formatWorldTime(wt, project.calendar)}`,
         characterId: charId,
         sceneIds: [...new Set(group.map((a) => a.sceneId))],
         momentIds: group.map((a) => a.momentId),
