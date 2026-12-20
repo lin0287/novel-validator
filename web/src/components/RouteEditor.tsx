@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import type { CalendarDef, Project, TravelMode } from "@engine/types.js";
-import { expandRows, groupRoutes, TRAVEL_MODES, type RouteRow } from "@engine/routes.js";
-import { formatDuration, formatDurationShort, parseDuration } from "@engine/world-time.js";
-import { shortestTravelTime } from "@engine/rules/impossible-travel.js";
+import type { Project } from "@engine/types.js";
+import { expandRows, groupRoutes, type RouteRow } from "@engine/routes.js";
+import { formatDuration } from "@engine/world-time.js";
+import {
+  DEFAULT_TRAVEL_SPEED,
+  shortestDistance,
+  travelMinutes,
+  travelSpeedOf,
+} from "@engine/rules/impossible-travel.js";
 
 interface Props {
   project: Project;
@@ -11,12 +16,9 @@ interface Props {
   focusIndex?: number | undefined;
 }
 
-const MODE_LABEL: Record<TravelMode, string> = { foot: "On foot", horse: "Horse", ship: "Ship" };
-
 /**
- * Edits the travel routes between locations. The impossible-travel check uses
- * them: it finds the fastest path through all routes, taking the quickest
- * travel mode set on each route.
+ * Edits the routes between locations. The impossible-travel check finds the
+ * shortest path through the routes and divides it by the character's travel speed.
  */
 export default function RouteEditor({ project, onProjectChange, focusIndex }: Props) {
   const focusRef = useRef<HTMLDivElement>(null);
@@ -26,25 +28,21 @@ export default function RouteEditor({ project, onProjectChange, focusIndex }: Pr
 
   const rows = groupRoutes(project.routes);
   const locations = project.locations;
-  const nameOf = (id: string) => locations.find((l) => l.id === id)?.name ?? id;
 
   const setRows = (next: RouteRow[]) => onProjectChange({ ...project, routes: expandRows(next) });
   const updateRow = (index: number, patch: Partial<RouteRow>) =>
     setRows(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   const removeRow = (index: number) => setRows(rows.filter((_, i) => i !== index));
 
-  const setTime = (index: number, mode: TravelMode, minutes: number | null) => {
-    const row = rows[index];
-    if (!row) return;
-    const { [mode]: _old, ...rest } = row.travelTime;
-    updateRow(index, { travelTime: minutes === null ? rest : { ...rest, [mode]: minutes } });
-  };
-
   const addRow = () => {
     const [a, b] = locations;
     if (!a || !b) return;
-    setRows([...rows, { fromId: a.id, toId: b.id, twoWay: true, travelTime: {} }]);
+    setRows([...rows, { fromId: a.id, toId: b.id, twoWay: true, distance: 0 }]);
   };
+
+  const locationOptions = locations.map((l) => (
+    <option key={l.id} value={l.id}>{l.name || "Unnamed"}</option>
+  ));
 
   return (
     <div className="profile-editor">
@@ -55,10 +53,10 @@ export default function RouteEditor({ project, onProjectChange, focusIndex }: Pr
 
       <div className="meta-section">
         <p className="meta-empty">
-          A route says how long it takes to travel between two locations by each means of
-          travel. Type times like <code>6h</code>, <code>2d 4h</code> or <code>90m</code> (a
-          plain number means hours). Leave a box empty if that way of travelling is not possible.
-          The impossible-travel check uses the fastest path through all routes.
+          A route is a path between two locations and how long it is. Travel time is the
+          distance divided by the character's travel speed, which you set on each character
+          (characters without one walk at {DEFAULT_TRAVEL_SPEED} km/h). The impossible-travel
+          check uses the shortest path through all routes.
         </p>
 
         {locations.length < 2 ? (
@@ -68,16 +66,13 @@ export default function RouteEditor({ project, onProjectChange, focusIndex }: Pr
             {rows.length > 0 && (
               <div className="route-row route-head">
                 <span className="route-ends">From / to</span>
-                {TRAVEL_MODES.map((m) => (
-                  <span key={m} className="route-time">{MODE_LABEL[m]}</span>
-                ))}
+                <span className="route-distance">Distance</span>
                 <span className="route-spacer" />
               </div>
             )}
 
             {rows.map((row, i) => {
               const sameEnds = row.fromId === row.toId;
-              const noTimes = TRAVEL_MODES.every((m) => row.travelTime[m] === undefined);
               return (
                 <div
                   key={i}
@@ -86,13 +81,8 @@ export default function RouteEditor({ project, onProjectChange, focusIndex }: Pr
                 >
                   <div className="route-row">
                     <span className="route-ends">
-                      <select
-                        value={row.fromId}
-                        onChange={(e) => updateRow(i, { fromId: e.target.value })}
-                      >
-                        {locations.map((l) => (
-                          <option key={l.id} value={l.id}>{l.name || "Unnamed"}</option>
-                        ))}
+                      <select value={row.fromId} onChange={(e) => updateRow(i, { fromId: e.target.value })}>
+                        {locationOptions}
                       </select>
                       <button
                         className="route-direction"
@@ -101,31 +91,22 @@ export default function RouteEditor({ project, onProjectChange, focusIndex }: Pr
                       >
                         {row.twoWay ? "⇄" : "→"}
                       </button>
-                      <select
-                        value={row.toId}
-                        onChange={(e) => updateRow(i, { toId: e.target.value })}
-                      >
-                        {locations.map((l) => (
-                          <option key={l.id} value={l.id}>{l.name || "Unnamed"}</option>
-                        ))}
+                      <select value={row.toId} onChange={(e) => updateRow(i, { toId: e.target.value })}>
+                        {locationOptions}
                       </select>
                     </span>
-                    {TRAVEL_MODES.map((m) => (
-                      <DurationInput
-                        key={`${m}-${row.travelTime[m] ?? ""}`}
-                        value={row.travelTime[m]}
-                        calendar={project.calendar}
-                        label={`${MODE_LABEL[m]}, ${nameOf(row.fromId)} to ${nameOf(row.toId)}`}
-                        onCommit={(minutes) => setTime(i, m, minutes)}
-                      />
-                    ))}
+                    <DistanceInput
+                      key={row.distance}
+                      value={row.distance}
+                      onCommit={(distance) => updateRow(i, { distance })}
+                    />
                     <button className="btn-remove" title="Delete route" onClick={() => removeRow(i)}>
                       ×
                     </button>
                   </div>
                   {sameEnds && <div className="route-hint">Pick two different locations.</div>}
-                  {!sameEnds && noTimes && (
-                    <div className="route-hint">No times set yet, so the check ignores this route.</div>
+                  {!sameEnds && !(row.distance > 0) && (
+                    <div className="route-hint">No distance set yet, so the check ignores this route.</div>
                   )}
                 </div>
               );
@@ -135,7 +116,7 @@ export default function RouteEditor({ project, onProjectChange, focusIndex }: Pr
               + Add route
             </button>
 
-            <FastestLookup project={project} />
+            <TripPlanner project={project} />
           </div>
         )}
       </div>
@@ -143,83 +124,79 @@ export default function RouteEditor({ project, onProjectChange, focusIndex }: Pr
   );
 }
 
-function DurationInput({
-  value,
-  calendar,
-  label,
-  onCommit,
-}: {
-  value: number | undefined;
-  calendar: CalendarDef;
-  label: string;
-  onCommit: (minutes: number | null) => void;
-}) {
-  const shown = value === undefined ? "" : formatDurationShort(value, calendar);
+function DistanceInput({ value, onCommit }: { value: number; onCommit: (km: number) => void }) {
+  const shown = value > 0 ? String(value) : "";
   const [text, setText] = useState(shown);
   const [bad, setBad] = useState(false);
 
   const commit = () => {
-    if (text.trim() === "") {
-      setBad(false);
-      if (value !== undefined) onCommit(null);
-      return;
-    }
-    const minutes = parseDuration(text, calendar);
-    if (minutes === null || minutes <= 0) {
+    const trimmed = text.trim();
+    const km = trimmed === "" ? 0 : Number(trimmed);
+    if (!Number.isFinite(km) || km < 0) {
       setBad(true);
       return;
     }
     setBad(false);
-    if (minutes !== value) onCommit(minutes);
-    else setText(shown);
+    if (km !== value) onCommit(km);
   };
 
   return (
-    <input
-      type="text"
-      className={`route-time${bad ? " invalid" : ""}`}
-      aria-label={label}
-      title={bad ? "Use something like 6h, 2d 4h or 90m" : label}
-      value={text}
-      placeholder="—"
-      onChange={(e) => setText(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") {
-          setText(shown);
-          setBad(false);
-        }
-      }}
-    />
+    <span className="route-distance">
+      <input
+        type="text"
+        inputMode="decimal"
+        className={bad ? "invalid" : undefined}
+        aria-label="Distance in km"
+        title={bad ? "Enter a number of km" : "Distance in km"}
+        value={text}
+        placeholder="—"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            setText(shown);
+            setBad(false);
+          }
+        }}
+      />
+      <span className="route-unit">km</span>
+    </span>
   );
 }
 
-/** Shows the fastest trip between any two locations, so the writer can check the result. */
-function FastestLookup({ project }: { project: Project }) {
-  const locations = project.locations;
+/** Shows the shortest distance between two locations and how long a character takes. */
+function TripPlanner({ project }: { project: Project }) {
+  const { locations, characters } = project;
   const [fromId, setFromId] = useState(locations[0]?.id ?? "");
   const [toId, setToId] = useState(locations[1]?.id ?? "");
-  const minutes = shortestTravelTime(fromId, toId, project.routes);
+  const [charId, setCharId] = useState("");
+  const distance = shortestDistance(fromId, toId, project.routes);
+  const speed = travelSpeedOf(characters.find((c) => c.id === charId));
+
+  const options = locations.map((l) => (
+    <option key={l.id} value={l.id}>{l.name || "Unnamed"}</option>
+  ));
 
   return (
     <div className="route-lookup">
-      <span className="section-heading">Fastest trip</span>
+      <span className="section-heading">Trip planner</span>
       <div className="route-lookup-row">
-        <select value={fromId} onChange={(e) => setFromId(e.target.value)}>
-          {locations.map((l) => (
-            <option key={l.id} value={l.id}>{l.name || "Unnamed"}</option>
-          ))}
-        </select>
+        <select value={fromId} onChange={(e) => setFromId(e.target.value)}>{options}</select>
         <span>to</span>
-        <select value={toId} onChange={(e) => setToId(e.target.value)}>
-          {locations.map((l) => (
-            <option key={l.id} value={l.id}>{l.name || "Unnamed"}</option>
+        <select value={toId} onChange={(e) => setToId(e.target.value)}>{options}</select>
+        <span>for</span>
+        <select value={charId} onChange={(e) => setCharId(e.target.value)}>
+          <option value="">anyone walking</option>
+          {characters.map((c) => (
+            <option key={c.id} value={c.id}>{c.name || "Unnamed"}</option>
           ))}
         </select>
-        <span className="route-lookup-result">
-          {minutes === null ? "no route" : formatDuration(minutes, project.calendar)}
-        </span>
+      </div>
+      <div className="route-lookup-result">
+        {distance === null
+          ? "No route connects these locations."
+          : `${Number(distance.toFixed(1))} km, ${formatDuration(travelMinutes(distance, speed), project.calendar)} at ${speed} km/h`}
       </div>
     </div>
   );

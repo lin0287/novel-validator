@@ -1184,17 +1184,44 @@ textarea:focus {
   border-color: var(--accent);
 }
 
-.route-row .route-time {
-  width: 76px;
+.route-distance {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 110px;
   flex-shrink: 0;
 }
 
-.route-row input.route-time {
+.route-row .route-distance input {
+  width: 80px;
   padding: 6px 8px;
 }
 
-input.route-time.invalid {
+.route-row .route-distance input.invalid {
   border-color: var(--error);
+}
+
+.route-unit,
+.speed-unit {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.speed-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.speed-field input[type="number"] {
+  width: 80px;
+}
+
+.speed-hint {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-left: 6px;
 }
 
 .route-spacer {
@@ -1229,6 +1256,7 @@ input.route-time.invalid {
 }
 
 .route-lookup-result {
+  font-size: 13px;
   color: var(--text-primary);
   font-weight: 500;
 }

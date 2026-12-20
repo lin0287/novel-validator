@@ -29,6 +29,8 @@ export interface Character {
   description?: string;
   notes?: string;
   traits?: Trait[];
+  /** How fast the character travels, in km/h. Falls back to DEFAULT_TRAVEL_SPEED. */
+  travelSpeed?: number;
 }
 
 export interface Location {
@@ -66,14 +68,12 @@ export interface ItemEvent {
   note?: string;
 }
 
-export type TravelMode = "foot" | "horse" | "ship";
-
 /** A travel link between two locations, directed (add both directions for bidirectional). */
 export interface Route {
   fromId: LocationId;
   toId: LocationId;
-  /** Minutes per travel mode. */
-  travelTime: Partial<Record<TravelMode, number>>;
+  /** Distance in km. Routes without a positive distance are ignored by the travel check. */
+  distance: number;
 }
 
 export type EventType = "DEATH" | "DEPARTED" | "TRANSFER" | "LOST" | "DESTROYED";

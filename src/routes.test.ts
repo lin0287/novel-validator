@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import type { Route } from "./types.js";
-import { expandRows, groupRoutes, removeRoutesFor } from "./routes.js";
-import { formatDurationShort, parseDuration } from "./world-time.js";
+import { expandRows, groupRoutes, migrateLegacyRoute, removeRoutesFor } from "./routes.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,23 +9,19 @@ const sample = JSON.parse(
   readFileSync(join(import.meta.dirname, "../data/sample-story.json"), "utf8"),
 ) as { routes: Route[] };
 
-const cal = { monthNames: ["A"], daysPerMonth: [30], minutesPerDay: 1440 };
-
 describe("groupRoutes", () => {
   it("pairs matching A→B and B→A into one two-way row", () => {
     const routes: Route[] = [
-      { fromId: "a", toId: "b", travelTime: { foot: 60 } },
-      { fromId: "b", toId: "a", travelTime: { foot: 60 } },
+      { fromId: "a", toId: "b", distance: 12 },
+      { fromId: "b", toId: "a", distance: 12 },
     ];
-    expect(groupRoutes(routes)).toEqual([
-      { fromId: "a", toId: "b", twoWay: true, travelTime: { foot: 60 } },
-    ]);
+    expect(groupRoutes(routes)).toEqual([{ fromId: "a", toId: "b", twoWay: true, distance: 12 }]);
   });
 
-  it("keeps directions apart when their times differ", () => {
+  it("keeps directions apart when their distances differ", () => {
     const routes: Route[] = [
-      { fromId: "a", toId: "b", travelTime: { ship: 60 } },
-      { fromId: "b", toId: "a", travelTime: { ship: 120 } },
+      { fromId: "a", toId: "b", distance: 10 },
+      { fromId: "b", toId: "a", distance: 20 },
     ];
     expect(groupRoutes(routes).map((r) => r.twoWay)).toEqual([false, false]);
   });
@@ -39,17 +34,12 @@ describe("groupRoutes", () => {
 
   it("round-trips: expanding grouped rows gives the same set of routes", () => {
     const loc = fc.constantFrom("a", "b", "c");
-    const time = fc.option(fc.integer({ min: 1, max: 3000 }), { nil: undefined });
-    const route = fc.record({
-      fromId: loc,
-      toId: loc,
-      travelTime: fc.record({ foot: time, horse: time, ship: time }),
-    });
-    const key = (r: Route) => JSON.stringify([r.fromId, r.toId, r.travelTime.foot, r.travelTime.horse, r.travelTime.ship]);
+    const route = fc.record({ fromId: loc, toId: loc, distance: fc.integer({ min: 0, max: 50 }) });
+    const key = (r: Route) => JSON.stringify([r.fromId, r.toId, r.distance]);
     fc.assert(
       fc.property(fc.array(route, { maxLength: 8 }), (routes) => {
-        const back = expandRows(groupRoutes(routes as Route[]));
-        expect(back.map(key).sort()).toEqual((routes as Route[]).map(key).sort());
+        const back = expandRows(groupRoutes(routes));
+        expect(back.map(key).sort()).toEqual(routes.map(key).sort());
       }),
     );
   });
@@ -58,38 +48,26 @@ describe("groupRoutes", () => {
 describe("removeRoutesFor", () => {
   it("drops routes touching the location", () => {
     const routes: Route[] = [
-      { fromId: "a", toId: "b", travelTime: { foot: 1 } },
-      { fromId: "b", toId: "c", travelTime: { foot: 1 } },
+      { fromId: "a", toId: "b", distance: 1 },
+      { fromId: "b", toId: "c", distance: 1 },
     ];
     expect(removeRoutesFor(routes, "a")).toEqual([routes[1]]);
   });
 });
 
-describe("parseDuration / formatDurationShort", () => {
-  it("reads days, hours and minutes", () => {
-    expect(parseDuration("2d 6h 30m", cal)).toBe(2 * 1440 + 6 * 60 + 30);
-    expect(parseDuration("90m", cal)).toBe(90);
-    expect(parseDuration("1.5h", cal)).toBe(90);
-    expect(parseDuration("6", cal)).toBe(360);
+describe("migrateLegacyRoute", () => {
+  it("keeps a route that already has a distance", () => {
+    expect(migrateLegacyRoute({ fromId: "a", toId: "b", distance: 7 })).toEqual({ fromId: "a", toId: "b", distance: 7 });
   });
 
-  it("uses the calendar's day length", () => {
-    expect(parseDuration("1d", { ...cal, minutesPerDay: 1200 })).toBe(1200);
+  it("converts old travel times, preferring horse, then foot, then ship", () => {
+    const old = { fromId: "a", toId: "b", travelTime: { foot: 480, horse: 180 } };
+    expect(migrateLegacyRoute(old).distance).toBe(30); // 3 h at 10 km/h
+    expect(migrateLegacyRoute({ fromId: "a", toId: "b", travelTime: { foot: 120 } }).distance).toBe(10);
+    expect(migrateLegacyRoute({ fromId: "a", toId: "b", travelTime: { ship: 60 } }).distance).toBe(20);
   });
 
-  it("rejects empty or unreadable input", () => {
-    expect(parseDuration("", cal)).toBeNull();
-    expect(parseDuration("soon", cal)).toBeNull();
-    expect(parseDuration("3 weeks", cal)).toBeNull();
-  });
-
-  it("formats compactly and parses back", () => {
-    expect(formatDurationShort(360, cal)).toBe("6h");
-    expect(formatDurationShort(0, cal)).toBe("0m");
-    fc.assert(
-      fc.property(fc.integer({ min: 0, max: 100000 }), (m) => {
-        expect(parseDuration(formatDurationShort(m, cal), cal)).toBe(m);
-      }),
-    );
+  it("gives 0 (ignored by the check) when no times were set", () => {
+    expect(migrateLegacyRoute({ fromId: "a", toId: "b", travelTime: {} }).distance).toBe(0);
   });
 });

@@ -6,33 +6,34 @@ All world times are minutes since the world epoch (Year 0, 1 Frost, 00:00).
 
 ## Characters
 
-| ID | Name |
-|----|------|
-| `char-lyra` | Lyra Ashfen |
-| `char-daron` | Daron Velt |
-| `char-cress` | Cress of Omel |
+| ID | Name | Travel speed |
+|----|------|--------------|
+| `char-lyra` | Lyra Ashfen | 5 km/h |
+| `char-daron` | Daron Velt | 10 km/h |
+| `char-cress` | Cress of Omel | 5 km/h |
+
+Characters without a `travelSpeed` walk at the default 5 km/h.
 
 ## Locations and routes
 
+Each route has a distance in km. Travel time = shortest distance ÷ the character's travel speed.
+
 ```
-Ashvale ──480/180──► Ridgepath Pass ──480/180──► Ironport
-   │                                                  │
- 2880/1440/720 (ship)                           1440/720/360 (ship)
-   │                                                  │
-   └──────────────── Omel ◄────────────────────────-──┘
+Ashvale ──30 km── Ridgepath Pass ──30 km── Ironport
+   │                                          │
+ 240 km                                     120 km
+   │                                          │
+   └─────────────────── Omel ─────────────────┘
 ```
 
-Foot / horse travel times (minutes):
+| Leg | Distance |
+|-----|----------|
+| Ashvale ↔ Ridgepath Pass | 30 km |
+| Ridgepath Pass ↔ Ironport | 30 km |
+| Ashvale ↔ Omel | 240 km |
+| Ironport ↔ Omel | 120 km |
 
-| Leg | Foot | Horse | Ship |
-|-----|------|-------|------|
-| Ashvale ↔ Ridgepath Pass | 480 | 180 | — |
-| Ridgepath Pass ↔ Ironport | 480 | 180 | — |
-| Ashvale ↔ Omel | 2880 | 1440 | 720 |
-| Ironport ↔ Omel | 1440 | 720 | 360 |
-
-Ashvale → Ironport via Ridgepath on foot = 480 + 480 = **960 min**.
-Ironport → Ashvale on the fastest available route (via Ridgepath, horse) = **360 min**.
+Ironport → Ashvale shortest path (via Ridgepath) = 30 + 30 = **60 km**: 6 hours for Daron at 10 km/h.
 
 ## Scenes overview
 
@@ -42,7 +43,7 @@ Ironport → Ashvale on the fastest available route (via Ridgepath, horse) = **3
 | sc-02 Cress arrives by ship | Y3 M1 D1 12:00–14:00 (519120–519240) | Lyra, Cress | Normal |
 | sc-03 Daron departs for Ridgepath | Y3 M1 D1 16:00–18:00 (519360–519480) | Daron | Daron departs; DEPARTED event |
 | sc-04 Ambush at Ridgepath | Y3 M1 D2 02:00–04:00 (519960–520080) | Daron, Cress | Cress killed; DEATH event |
-| sc-05 Daron reaches Ironport | Y3 M1 D2 10:00 (520440) | Daron | Normal (travel time fits: 480 + 480 min foot) |
+| sc-05 Daron reaches Ironport | Y3 M1 D2 10:00 (520440) | Daron | Normal (Ridgepath → Ironport is 30 km, 3 h at 10 km/h; gap is 6 h) |
 | sc-06 Lyra sends a message | Y3 M1 D2 08:00–10:00 (520320–520440) | Lyra | Normal |
 | sc-07 The dockmaster's ledger | Y3 M1 D2 12:00 (520560) | Daron | Normal |
 | **sc-08 MISTAKE 1** | Y3 M1 D2 10:00 (520440) | Lyra | **Double presence** |
@@ -62,8 +63,8 @@ Ironport → Ashvale on the fastest available route (via Ridgepath, horse) = **3
 - **Rule:** Impossible travel
 - **What the data says:** Daron is last placed in Ironport at world time 520560 (sc-07, mom-07-a), then appears in Ashvale at world time 520620 (sc-09, mom-09-a).
 - **Gap:** 520620 − 520560 = **60 minutes**.
-- **Shortest route:** Ironport → Ridgepath Pass → Ashvale on horseback = 180 + 180 = **360 minutes**. Even the fastest ship via Omel is longer.
-- **Why it's wrong:** 60 min is less than the 360 min minimum travel time between those two locations.
+- **Shortest route:** Ironport → Ridgepath Pass → Ashvale = 30 + 30 = **60 km**. At Daron's 10 km/h that takes **360 minutes**.
+- **Why it's wrong:** 60 min is less than the 360 min Daron needs to cover the distance.
 
 ### Mistake 3 — Dead character reappears (sc-10)
 

@@ -176,7 +176,7 @@ export default function App() {
     const [a, b] = project.locations;
     if (!a || !b) return;
     const rows = groupRoutes(project.routes);
-    const next = [...rows, { fromId: a.id, toId: b.id, twoWay: true, travelTime: {} }];
+    const next = [...rows, { fromId: a.id, toId: b.id, twoWay: true, distance: 0 }];
     setProject({ ...project, routes: expandRows(next) });
     setSelection({ kind: "routes", routeIndex: rows.length });
   }, [project]);

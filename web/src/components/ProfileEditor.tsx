@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { DEFAULT_TRAVEL_SPEED } from "@engine/rules/impossible-travel.js";
 import type { Project, Character, Location, Item, ItemKind, Trait, TraitCategory } from "@engine/types.js";
 
 const TRAIT_CATEGORIES: TraitCategory[] = ["appearance", "body", "ability", "other"];
@@ -120,6 +121,35 @@ export default function ProfileEditor({ profileKind, entityId, project, onProjec
               placeholder="Character name"
               onChange={(e) => updateCharacter({ name: e.target.value })}
             />
+          </div>
+
+          <div className="meta-row">
+            <label>Travel speed</label>
+            <div className="speed-field">
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={char.travelSpeed ?? ""}
+                placeholder={String(DEFAULT_TRAVEL_SPEED)}
+                onChange={(e) => {
+                  const speed = e.target.valueAsNumber;
+                  const { travelSpeed: _old, ...rest } = char;
+                  onProjectChange({
+                    ...project,
+                    characters: project.characters.map((c) =>
+                      c.id === entityId ? (speed > 0 ? { ...rest, travelSpeed: speed } : rest) : c,
+                    ),
+                  });
+                }}
+              />
+              <span className="speed-unit">km/h</span>
+              <span className="speed-hint">
+                {char.travelSpeed === undefined
+                  ? `Not set: uses walking pace (${DEFAULT_TRAVEL_SPEED} km/h)`
+                  : "Used to work out how long their journeys take"}
+              </span>
+            </div>
           </div>
 
           <div className="meta-row">

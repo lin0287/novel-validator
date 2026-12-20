@@ -22,7 +22,7 @@ Full design sketch (data model, rules, architecture, costs): https://claude.ai/c
 - **Moment:** a point inside a scene with a world time, a location and who is present. A scene holds an ordered list of moments, so characters can enter or leave partway through. A moment can be anchored to a position in the prose.
 - **Location:** nestable (region > town > room).
 - **Item:** an object; equipment is a subtype that can be worn or wielded (has a slot).
-- **Route:** a travel link between two locations, with minutes per travel mode (foot, horse, ship).
+- **Route:** a travel link between two locations with a distance in km. Each character has a travel speed in km/h (default 5); travel time = distance ÷ speed.
 - **Event:** a state change at a moment (DEATH, DEPARTED, TRANSFER, LOST, DESTROYED).
 - **Appearance:** one record per entity present at a moment. Queried per entity in world-time order, this is the checker's main input and drives the timeline view.
 - **Issue:** a continuity problem found by the checker, with severity (error or warning), message, scene ids and a `dismissed` flag that survives re-checks. Rules can be turned off per project.
@@ -33,7 +33,7 @@ Full design sketch (data model, rules, architecture, costs): https://claude.ai/c
 | Rule | Checks | Milestone |
 |---|---|---|
 | Double presence | Two appearances at the same world time in different locations | MVP |
-| Impossible travel | Gap between consecutive appearances is shorter than the shortest route (Dijkstra over Routes, fastest mode the character has) | MVP |
+| Impossible travel | Gap between consecutive appearances is shorter than the shortest route distance (Dijkstra over Routes) divided by the character's travel speed | MVP |
 | Dead or gone | Appearance after DEATH or DEPARTED, unless the scene is flashback or dream | MVP |
 | Scene time order | Moments inside one scene go backwards in time | MVP |
 | Item custody | Replays TRANSFER, LOST, DESTROYED; flags use by someone who doesn't hold the item | Later |

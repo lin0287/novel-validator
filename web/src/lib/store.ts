@@ -1,4 +1,5 @@
 import type { Project } from "@engine/types.js";
+import { migrateLegacyRoute } from "@engine/routes.js";
 import sampleStory from "../../../data/sample-story.json";
 
 const PROJECT_KEY = "novel-validator-project";
@@ -11,6 +12,8 @@ export function loadProject(): Project {
       const p = JSON.parse(stored) as Project;
       // Migrate data saved before the items field existed
       if (!p.items) p.items = [];
+      // Migrate routes saved with minutes per travel mode to distances
+      p.routes = (p.routes ?? []).map(migrateLegacyRoute);
       return p;
     }
   } catch {

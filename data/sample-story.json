@@ -10,6 +10,7 @@
     {
       "id": "char-lyra",
       "name": "Lyra Ashfen",
+      "travelSpeed": 5,
       "aliases": ["Lyra"],
       "description": "A scholar-turned-courier from Ashvale, sharp-eyed and rarely without ink on her fingers.",
       "notes": "Lyra carries a coded ledger she refuses to discuss. She is left-handed.",
@@ -33,6 +34,7 @@
     {
       "id": "char-daron",
       "name": "Daron Velt",
+      "travelSpeed": 10,
       "aliases": ["Daron"],
       "description": "A veteran sell-sword hired to escort Lyra northward. Carries his father's blade.",
       "notes": "Daron is wanted in Ironport under a false name. He speaks very little of his past.",
@@ -62,6 +64,7 @@
     {
       "id": "char-cress",
       "name": "Cress of Omel",
+      "travelSpeed": 5,
       "aliases": ["Cress"],
       "description": "A trader from the port city of Omel with connections on both sides of the law.",
       "notes": "Cress knows far more about Lyra's errand than he lets on."
@@ -103,14 +106,14 @@
     }
   ],
   "routes": [
-    { "fromId": "loc-ashvale",  "toId": "loc-ridgepath", "travelTime": { "foot": 480,  "horse": 180 } },
-    { "fromId": "loc-ridgepath","toId": "loc-ashvale",   "travelTime": { "foot": 480,  "horse": 180 } },
-    { "fromId": "loc-ridgepath","toId": "loc-ironport",  "travelTime": { "foot": 480,  "horse": 180 } },
-    { "fromId": "loc-ironport", "toId": "loc-ridgepath", "travelTime": { "foot": 480,  "horse": 180 } },
-    { "fromId": "loc-ashvale",  "toId": "loc-omel",      "travelTime": { "foot": 2880, "horse": 1440, "ship": 720 } },
-    { "fromId": "loc-omel",     "toId": "loc-ashvale",   "travelTime": { "foot": 2880, "horse": 1440, "ship": 720 } },
-    { "fromId": "loc-ironport", "toId": "loc-omel",      "travelTime": { "foot": 1440, "horse": 720,  "ship": 360 } },
-    { "fromId": "loc-omel",     "toId": "loc-ironport",  "travelTime": { "foot": 1440, "horse": 720,  "ship": 360 } }
+    { "fromId": "loc-ashvale",  "toId": "loc-ridgepath", "distance": 30 },
+    { "fromId": "loc-ridgepath","toId": "loc-ashvale",   "distance": 30 },
+    { "fromId": "loc-ridgepath","toId": "loc-ironport",  "distance": 30 },
+    { "fromId": "loc-ironport", "toId": "loc-ridgepath", "distance": 30 },
+    { "fromId": "loc-ashvale",  "toId": "loc-omel",      "distance": 240 },
+    { "fromId": "loc-omel",     "toId": "loc-ashvale",   "distance": 240 },
+    { "fromId": "loc-ironport", "toId": "loc-omel",      "distance": 120 },
+    { "fromId": "loc-omel",     "toId": "loc-ironport",  "distance": 120 }
   ],
   "chapters": [
     {
