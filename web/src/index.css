@@ -1083,3 +1083,51 @@ textarea:focus {
 .tippy-content {
   padding: 0 !important;
 }
+
+/* ─── Verb table ──────────────────────────────────────────── */
+
+.verb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verb-name {
+  width: 130px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.verb-source {
+  width: 64px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.verb-source.overridden {
+  color: var(--accent);
+}
+
+.verb-reqs,
+.verb-new {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-tools {
+  padding: 4px 0 12px;
+}
+
+/* ─── Scene actions ───────────────────────────────────────── */
+
+.action-verb {
+  width: 130px;
+  flex-shrink: 0;
+}
+
+.action-reqs {
+  flex: 1;
+  min-width: 160px;
+}

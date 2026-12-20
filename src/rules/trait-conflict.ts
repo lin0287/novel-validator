@@ -1,6 +1,6 @@
 import type { Character, CharacterId, Project, Trait, WorldTime } from "../types.js";
 import type { Issue } from "./issue.js";
-import { BUILT_IN_VERB_REQUIREMENTS, type VerbRequirement } from "./verb-requirements.js";
+import { resolveVerbTable, type VerbRequirement } from "./verb-requirements.js";
 
 /** Returns traits on a character that are active at the given world time. */
 function activeTraits(char: Character, worldTime: WorldTime): Trait[] {
@@ -34,8 +34,9 @@ function checkImpossibleActions(
           const char = charMap.get(action.characterId);
           if (!char) continue;
 
-          const req = allVerbs[action.verb];
-          if (!req) continue;
+          // Per-action requirements win over the verb table.
+          const req = action.requirements ?? allVerbs[action.verb];
+          if (!req || req.needsOneOf.length === 0) continue;
 
           // Only check when the character has at least one relevant key tracked.
           const anyKeyTracked = req.needsOneOf.some((r) =>
@@ -172,10 +173,7 @@ function checkAppearanceContradictions(project: Project): Issue[] {
  * built-in verb table without modifying it.
  */
 export function checkTraitConflict(project: Project): Issue[] {
-  const allVerbs: Record<string, VerbRequirement> = {
-    ...BUILT_IN_VERB_REQUIREMENTS,
-    ...(project.customVerbRequirements ?? {}),
-  };
+  const allVerbs = resolveVerbTable(project);
 
   return [
     ...checkImpossibleActions(project, allVerbs),

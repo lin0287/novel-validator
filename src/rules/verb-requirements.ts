@@ -1,7 +1,6 @@
-/** One OR-group of traits that must be satisfied (at least one alternative active). */
-export interface VerbRequirement {
-  needsOneOf: Array<{ key: string; value: string }>;
-}
+import type { Project, VerbRequirement } from "../types.js";
+
+export type { VerbRequirement };
 
 /**
  * Built-in mapping from action verbs to the physical / ability traits they require.
@@ -19,3 +18,11 @@ export const BUILT_IN_VERB_REQUIREMENTS: Record<string, VerbRequirement> = {
   speaks:       { needsOneOf: [{ key: "voice", value: "functional" }] },
   "reads-map":  { needsOneOf: [{ key: "right-eye", value: "functional" }, { key: "left-eye", value: "functional" }] },
 };
+
+/**
+ * The verb table a project actually uses: the built-in table with the project's
+ * customVerbRequirements layered on top (custom entries add verbs or override built-ins).
+ */
+export function resolveVerbTable(project: Pick<Project, "customVerbRequirements">): Record<string, VerbRequirement> {
+  return { ...BUILT_IN_VERB_REQUIREMENTS, ...(project.customVerbRequirements ?? {}) };
+}

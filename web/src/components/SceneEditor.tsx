@@ -3,10 +3,20 @@ import { useEditor, EditorContent, ReactRenderer } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Mention from "@tiptap/extension-mention";
 import tippy, { type Instance } from "tippy.js";
-import type { Project, Scene, Moment, ItemEvent, ItemEventKind } from "@engine/types.js";
+import type {
+  Project,
+  Scene,
+  Moment,
+  ItemEvent,
+  ItemEventKind,
+  TraitChange,
+  CharacterAction,
+} from "@engine/types.js";
+import { resolveVerbTable } from "@engine/rules/verb-requirements.js";
 import { fromWorldTime, toWorldTime, formatWorldDate } from "@engine/world-time.js";
 import MentionList, { type MentionItem, type MentionListRef } from "./MentionList";
 import CharacterPicker from "./CharacterPicker";
+import RequirementInput from "./RequirementInput";
 
 const ITEM_EVENT_LABELS: Record<ItemEventKind, string> = {
   acquired: "Acquired",
@@ -150,6 +160,7 @@ export default function SceneEditor({ scene, project, sceneText, onSceneChange, 
   });
 
   const maxDay = project.calendar.daysPerMonth[worldDate.month - 1] ?? 30;
+  const verbTable = resolveVerbTable(project);
 
   return (
     <div className="scene-editor">
@@ -354,6 +365,159 @@ export default function SceneEditor({ scene, project, sceneText, onSceneChange, 
                 }}
               >
                 + Add item event
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Trait changes */}
+        {project.characters.some((c) => (c.traits ?? []).length > 0) && (
+          <div className="meta-row meta-row-tall">
+            <label>Trait changes</label>
+            <div className="item-events">
+              {(primaryMoment.traitChanges ?? []).map((tc, idx) => {
+                const char = project.characters.find((c) => c.id === tc.characterId);
+                const update = (patch: Partial<TraitChange>) => {
+                  const updated = (primaryMoment.traitChanges ?? []).map((x, i) =>
+                    i === idx ? { ...x, ...patch } : x,
+                  );
+                  updatePrimaryMoment({ traitChanges: updated });
+                };
+                return (
+                  <div key={idx} className="item-event-row">
+                    <select
+                      value={tc.characterId}
+                      onChange={(e) => {
+                        const next = project.characters.find((c) => c.id === e.target.value);
+                        update({ characterId: e.target.value, traitId: next?.traits?.[0]?.id ?? "" });
+                      }}
+                    >
+                      {project.characters
+                        .filter((c) => (c.traits ?? []).length > 0)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                    </select>
+                    <select
+                      value={tc.kind}
+                      onChange={(e) => update({ kind: e.target.value as TraitChange["kind"] })}
+                    >
+                      <option value="gains">gains</option>
+                      <option value="loses">loses</option>
+                    </select>
+                    <select value={tc.traitId} onChange={(e) => update({ traitId: e.target.value })}>
+                      {(char?.traits ?? []).map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.key || "(no key)"}: {t.value || "(no value)"}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="item-event-remove"
+                      onClick={() => {
+                        const updated = (primaryMoment.traitChanges ?? []).filter((_, i) => i !== idx);
+                        updatePrimaryMoment({ traitChanges: updated });
+                      }}
+                      title="Remove trait change"
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+              <button
+                className="item-event-add"
+                onClick={() => {
+                  const char = project.characters.find((c) => (c.traits ?? []).length > 0);
+                  if (!char) return;
+                  const newTc: TraitChange = {
+                    characterId: char.id,
+                    traitId: char.traits?.[0]?.id ?? "",
+                    kind: "gains",
+                  };
+                  updatePrimaryMoment({
+                    traitChanges: [...(primaryMoment.traitChanges ?? []), newTc],
+                  });
+                }}
+              >
+                + Add trait change
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Actions */}
+        {project.characters.length > 0 && (
+          <div className="meta-row meta-row-tall">
+            <label>Actions</label>
+            <div className="item-events">
+              <datalist id={`verbs-${scene.id}`}>
+                {Object.keys(verbTable).sort().map((v) => (
+                  <option key={v} value={v} />
+                ))}
+              </datalist>
+              {(primaryMoment.actions ?? []).map((act, idx) => {
+                const update = (next: CharacterAction) => {
+                  const updated = (primaryMoment.actions ?? []).map((x, i) => (i === idx ? next : x));
+                  updatePrimaryMoment({ actions: updated });
+                };
+                return (
+                  <div key={idx} className="item-event-row">
+                    <select
+                      value={act.characterId}
+                      onChange={(e) => update({ ...act, characterId: e.target.value })}
+                    >
+                      {project.characters.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      className="action-verb"
+                      list={`verbs-${scene.id}`}
+                      value={act.verb}
+                      placeholder="verb, e.g. writes"
+                      onChange={(e) => update({ ...act, verb: e.target.value })}
+                    />
+                    <RequirementInput
+                      className="action-reqs"
+                      value={act.requirements}
+                      placeholder={
+                        verbTable[act.verb]
+                          ? `table: ${verbTable[act.verb]!.needsOneOf.map((r) => `${r.key}:${r.value}`).join(", ")}`
+                          : "needs key:value, … (optional)"
+                      }
+                      onCommit={(req) => {
+                        const next = { ...act };
+                        if (req.needsOneOf.length > 0) next.requirements = req;
+                        else delete next.requirements;
+                        update(next);
+                      }}
+                    />
+                    <button
+                      className="item-event-remove"
+                      onClick={() => {
+                        const updated = (primaryMoment.actions ?? []).filter((_, i) => i !== idx);
+                        updatePrimaryMoment({ actions: updated });
+                      }}
+                      title="Remove action"
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+              <button
+                className="item-event-add"
+                onClick={() => {
+                  const newAct: CharacterAction = {
+                    characterId: primaryMoment.characterIds[0] ?? project.characters[0]!.id,
+                    verb: "",
+                  };
+                  updatePrimaryMoment({ actions: [...(primaryMoment.actions ?? []), newAct] });
+                }}
+              >
+                + Add action
               </button>
             </div>
           </div>

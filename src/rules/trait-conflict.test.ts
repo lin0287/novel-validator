@@ -172,6 +172,80 @@ describe("checkTraitConflict – impossible actions", () => {
   });
 });
 
+describe("checkTraitConflict – action requirements", () => {
+  const armless = () =>
+    makeChar("c1", "Ada", {
+      traits: [
+        { id: "t1", category: "body", key: "right-arm", value: "missing" },
+        { id: "t2", category: "body", key: "left-arm", value: "missing" },
+        { id: "t3", category: "body", key: "voice", value: "functional" },
+      ],
+    });
+
+  it("uses an action's own requirements instead of the verb table", () => {
+    // "writes" would fail from the table, but this action is dictated aloud.
+    const moment = makeMoment("m1", 100, {
+      characterIds: ["c1"],
+      actions: [
+        {
+          characterId: "c1",
+          verb: "writes",
+          requirements: { needsOneOf: [{ key: "voice", value: "functional" }] },
+        },
+      ],
+    });
+    const project = makeProject({ characters: [armless()], chapters: wrapInScene([moment]) });
+    expect(checkTraitConflict(project)).toHaveLength(0);
+  });
+
+  it("flags an action whose own requirements are not met, even for an unknown verb", () => {
+    const moment = makeMoment("m1", 100, {
+      characterIds: ["c1"],
+      actions: [
+        {
+          characterId: "c1",
+          verb: "juggles",
+          requirements: { needsOneOf: [{ key: "left-arm", value: "functional" }] },
+        },
+      ],
+    });
+    const project = makeProject({ characters: [armless()], chapters: wrapInScene([moment]) });
+    const issues = checkTraitConflict(project);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]!.message).toContain("juggles");
+  });
+
+  it("lets a project entry override a built-in verb", () => {
+    const moment = makeMoment("m1", 100, {
+      characterIds: ["c1"],
+      actions: [{ characterId: "c1", verb: "writes" }],
+    });
+    const project = makeProject({
+      characters: [armless()],
+      chapters: wrapInScene([moment]),
+      customVerbRequirements: { writes: { needsOneOf: [{ key: "voice", value: "functional" }] } },
+    });
+    expect(checkTraitConflict(project)).toHaveLength(0);
+  });
+});
+
+describe("checkTraitConflict – sample story", () => {
+  it("catches both planted trait mistakes", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sample = JSON.parse(
+      readFileSync(new URL("../../data/sample-story.json", import.meta.url), "utf-8"),
+    ) as Project;
+    const issues = checkTraitConflict(sample);
+    expect(issues).toHaveLength(2);
+    const daron = issues.find((i) => i.characterId === "char-daron");
+    expect(daron?.severity).toBe("error");
+    expect(daron?.sceneIds).toEqual(["sc-07"]);
+    const lyra = issues.find((i) => i.characterId === "char-lyra");
+    expect(lyra?.severity).toBe("warning");
+    expect(lyra?.message).toContain("hair-colour");
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Appearance-contradiction checks
 // ---------------------------------------------------------------------------

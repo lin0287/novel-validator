@@ -16,6 +16,7 @@ interface Props {
   onAddScene: (chapterId: string) => void;
   onDeleteScene: (sceneId: string) => void;
   onRenameChapter: (chapterId: string, title: string) => void;
+  onSelectVerbTable: () => void;
 }
 
 const PROFILE_SECTIONS: { kind: ProfileKind; label: string }[] = [
@@ -36,6 +37,7 @@ export default function Sidebar({
   onAddScene,
   onDeleteScene,
   onRenameChapter,
+  onSelectVerbTable,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
@@ -195,6 +197,16 @@ export default function Sidebar({
             </div>
           );
         })}
+      </div>
+
+      {/* Rule settings */}
+      <div className="sidebar-tools">
+        <div className="sidebar-section-label">Rules</div>
+        <div className={`profile-item${selection?.kind === "verbs" ? " active" : ""}`}>
+          <button className="profile-item-label" onClick={onSelectVerbTable}>
+            Verb table
+          </button>
+        </div>
       </div>
     </aside>
   );

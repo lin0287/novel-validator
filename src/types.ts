@@ -58,6 +58,7 @@ export interface ItemEvent {
   itemId: ItemId;
   /** For 'given': the character receiving the item. */
   targetCharacterId?: CharacterId;
+  note?: string;
 }
 
 export type TravelMode = "foot" | "horse" | "ship";
@@ -104,6 +105,16 @@ export interface CharacterAction {
   characterId: CharacterId;
   /** A verb from the built-in or project-custom verb table, e.g. "writes", "draws", "runs". */
   verb: string;
+  /**
+   * Trait requirements for this one action. When set, they replace the verb table's
+   * entry for this verb; when absent, the verb table decides.
+   */
+  requirements?: VerbRequirement;
+}
+
+/** One OR-group of traits: the requirement is met when at least one alternative is active. */
+export interface VerbRequirement {
+  needsOneOf: Array<{ key: string; value: string }>;
 }
 
 /** A single point in time within a scene. */
@@ -164,5 +175,5 @@ export interface Project {
   chapters: Chapter[];
   calendar: CalendarDef;
   /** Per-project overrides / additions to the built-in verb requirements table. */
-  customVerbRequirements?: Record<string, { needsOneOf: Array<{ key: string; value: string }> }>;
+  customVerbRequirements?: Record<string, VerbRequirement>;
 }

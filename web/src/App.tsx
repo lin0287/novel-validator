@@ -7,10 +7,12 @@ import Sidebar from "./components/Sidebar";
 import SceneEditor from "./components/SceneEditor";
 import IssuesPanel from "./components/IssuesPanel";
 import ProfileEditor, { type ProfileKind } from "./components/ProfileEditor";
+import VerbTableEditor from "./components/VerbTableEditor";
 
 export type AppSelection =
   | { kind: "scene"; sceneId: string }
   | { kind: "profile"; profileKind: ProfileKind; entityId: string }
+  | { kind: "verbs" }
   | null;
 
 function uid() {
@@ -180,10 +182,13 @@ export default function App() {
         onAddScene={handleAddScene}
         onDeleteScene={handleDeleteScene}
         onRenameChapter={handleRenameChapter}
+        onSelectVerbTable={() => setSelection({ kind: "verbs" })}
       />
 
       <main className="app-editor">
-        {selection?.kind === "profile" ? (
+        {selection?.kind === "verbs" ? (
+          <VerbTableEditor project={project} onProjectChange={setProject} />
+        ) : selection?.kind === "profile" ? (
           <ProfileEditor
             key={`${selection.profileKind}-${selection.entityId}`}
             profileKind={selection.profileKind}
